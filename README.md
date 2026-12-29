@@ -10,17 +10,17 @@ NativeCamera adds adjustable camera settings directly to the game's native **Gra
 | --- | --- | --- |
 | Field of View | 60–140° | 1° |
 | Camera Distance | 0–8 game units | 0.5 |
-| Camera Height | −1.5 to +1.5 game units | 0.1 |
+| Camera Vertical Offset | −1.5 to +1.5 game units | 0.1 |
 | Camera Horizontal Offset | −1.5 to +1.5 game units | 0.1 |
 | Apply Camera Settings in Cutscenes | Off / On | — |
 
 - FOV is a requested field of view, not an offset. Unconfigured/reset FOV uses the game's default value (73 is shown in the menu).
-- Distance is the requested orbit radius; 0 restores the game's native distance. Height and horizontal offset are additive; 0 restores the native position.
+- Distance is the requested orbit radius; 0 restores the game's native distance. Vertical and horizontal offset are additive; 0 restores the native position.
 - Cutscene overrides default to **Off**. The main menu always uses the native camera, even when cutscene overrides are On.
 - Changes apply immediately; all five options save automatically on the game's native preferences-save event. Native reset-to-default actions are supported.
 - Code signatures are resolved once at startup, not continuously during gameplay.
 
-<img width="3244" height="1814" alt="image" src="https://github.com/user-attachments/assets/d87ba5fc-3e6c-4e65-80d5-a0f753de8c08" />
+<img width="3840" height="2226" alt="image" src="https://github.com/user-attachments/assets/e82d51ea-c5f9-4575-ace1-b64c396900c6" />
 
 
 ## Installation
