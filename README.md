@@ -1,6 +1,6 @@
 # God of War Ragnarök — NativeCamera
 
-NativeCamera adds adjustable camera settings directly to the game's native **Graphics & Camera → Camera** menu. Launch normally through Steam.
+NativeCamera adds adjustable camera settings directly to the game's native **Graphics & Camera → Camera** menu. No need for any external applications or frameworks when launching the game.
 
 **Windows x64 only.** Requires [Ultimate ASI Loader](https://github.com/ThirteenAG/Ultimate-ASI-Loader/releases) (Win64, using `version.dll`).
 
