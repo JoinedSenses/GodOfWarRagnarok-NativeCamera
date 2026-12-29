@@ -5,7 +5,7 @@
 #include "feature_signatures.h"
 #include "camera_features.h"
 #include "distance.h"
-#include "height.h"
+#include "vertical.h"
 #include "horizontal.h"
 
 namespace {
@@ -14,9 +14,9 @@ using Collision=void (*)(void*);
 MatrixBuilder originalMatrix=nullptr;
 Collision originalCollision=nullptr;
 Features::DistanceAddresses addr{};
-std::atomic<int> distance{0},height{0},horizontal{0};
-std::atomic<bool> heightUnsafe{false};
-bool heightAvailable=false,horizontalAvailable=false; // set before hooks enabled
+std::atomic<int> distance{0},verticalOffset{0},horizontal{0};
+std::atomic<bool> verticalUnsafe{false};
+bool verticalAvailable=false,horizontalAvailable=false; // set before hooks enabled
 std::atomic<bool> horizontalUnsafe{false},radiusWarned{false};
 struct RadiusChange { unsigned char* field=nullptr; float original=0,request=0; };
 // The checked call site invokes collision immediately after the matrix
@@ -64,13 +64,13 @@ void CollisionHook(void* controller) {
         originalCollision(controller); return;
     }
     auto* bytes=static_cast<unsigned char*>(controller);
-    auto* orbit=bytes+CameraHeight::kControllerOrbitOffset;
-    auto* matrix=bytes+CameraHeight::kControllerMatrixOffset;
+    auto* orbit=bytes+CameraVertical::kControllerOrbitOffset;
+    auto* matrix=bytes+CameraVertical::kControllerMatrixOffset;
     auto* field=orbit+CameraDistance::kOrbitDistanceOffset;
     const auto radius=pendingRadius;
     pendingRadius={};
-    const int vertical=heightAvailable && !heightUnsafe.load(std::memory_order_relaxed)?
-        height.load(std::memory_order_relaxed):0;
+    const int vertical=verticalAvailable && !verticalUnsafe.load(std::memory_order_relaxed)?
+        verticalOffset.load(std::memory_order_relaxed):0;
     const int side=horizontalAvailable && !horizontalUnsafe.load(std::memory_order_relaxed)?
         horizontal.load(std::memory_order_relaxed):0;
     AxisShift x,y,z;
@@ -79,8 +79,8 @@ void CollisionHook(void* controller) {
     if ((vertical || side) && std::isfinite(nativeDistance) &&
         nativeDistance>=0.1f && nativeDistance<=1000.0f && CameraFeatures::AllowOverrides()) {
         if (vertical) {
-            const float dy=static_cast<float>(vertical)*CameraHeight::kStep;
-            useY=y.Prepare(orbit+CameraHeight::kOrbitYOffset,matrix+CameraHeight::kMatrixTranslationYOffset,dy);
+            const float dy=static_cast<float>(vertical)*CameraVertical::kStep;
+            useY=y.Prepare(orbit+CameraVertical::kOrbitYOffset,matrix+CameraVertical::kMatrixTranslationYOffset,dy);
             if (useY) y.Apply();
         }
         float dx{},dz{};
@@ -93,8 +93,8 @@ void CollisionHook(void* controller) {
     originalCollision(controller);
     // Native collision produces the final corrected matrix. Undo only the
     // exact temporary fields we wrote, retaining legitimate engine writes.
-    if (useY && !y.Restore() && !heightUnsafe.exchange(true))
-        Game::Log("NativeCamera: collision changed orbit Y unexpectedly; height disabled for this session.");
+    if (useY && !y.Restore() && !verticalUnsafe.exchange(true))
+        Game::Log("NativeCamera: collision changed orbit Y unexpectedly; vertical offset disabled for this session.");
     if (useSide) {
         const bool restoredX=x.Restore(), restoredZ=z.Restore();
         if ((!restoredX || !restoredZ) && !horizontalUnsafe.exchange(true))
@@ -111,21 +111,21 @@ void CameraFeatures::SetDistance(float value,uint32_t configured) {
     if (!configured || !CameraDistance::FromSlider(value,units)) units=0;
     distance.store(units,std::memory_order_relaxed);
 }
-void CameraFeatures::SetHeight(float value,uint32_t configured) {
-    height.store(configured?CameraHeight::FromSlider(value):0,std::memory_order_relaxed);
+void CameraFeatures::SetVertical(float value,uint32_t configured) {
+    verticalOffset.store(configured?CameraVertical::FromSlider(value):0,std::memory_order_relaxed);
 }
 void CameraFeatures::SetHorizontal(float value,uint32_t configured) {
     horizontal.store(configured?CameraHorizontal::FromSlider(value):0,std::memory_order_relaxed);
 }
 CameraFeatures::Result CameraFeatures::PrepareOrbit(Availability& available) {
     if (!Features::ResolveDistance(addr)) return Result::Unavailable;
-    heightAvailable=Features::ResolveHeight(addr);
-    horizontalAvailable=heightAvailable && Features::ResolveHorizontal(addr);
+    verticalAvailable=Features::ResolveVertical(addr);
+    horizontalAvailable=verticalAvailable && Features::ResolveHorizontal(addr);
     if (!Game::CreateHook(addr.builder,reinterpret_cast<void*>(MatrixHook),reinterpret_cast<void**>(&originalMatrix))
         || !Game::CreateHook(addr.collision,reinterpret_cast<void*>(CollisionHook),reinterpret_cast<void**>(&originalCollision)))
         return Result::Failed;
     available.distance=true;
-    available.height=heightAvailable;
+    available.vertical=verticalAvailable;
     available.horizontal=horizontalAvailable;
     return Result::Ready;
 }

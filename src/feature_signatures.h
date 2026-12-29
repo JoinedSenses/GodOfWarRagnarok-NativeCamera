@@ -75,16 +75,16 @@ inline constexpr char YUpConstant[] = "00 00 00 00 00 00 80 3F 00 00 00 00 00 00
 inline constexpr char CollisionInputs[] =
     "48 8D B3 C0 0E 00 00 41 B4 01 48 8D BB 20 1D 00 00 4C 8B C6 "
     "4C 8D BB F0 0B 00 00 48 8B CF 49 8B D7 E8 ?? ?? ?? ??";
-inline bool ResolveHeight(const DistanceAddresses& d) {
+inline bool ResolveVertical(const DistanceAddresses& d) {
     const auto basis=Game::FindUnique("Camera world-up basis",UpBasis);
     const auto inputs=Game::FindUnique("Camera collision orbit/matrix inputs",CollisionInputs);
     if (!basis || !inputs || basis<=d.firstMatrixSite || basis>=d.preCollisionReturn ||
         inputs<=d.collision || inputs-d.collision>0x300) {
-        Game::Log("Height basis or collision scope not verified."); return false;
+        Game::Log("Vertical offset basis or collision scope not verified."); return false;
     }
     const auto y=Game::ResolveRelative(basis+16,3,7);
     if (!y || !Game::MatchesAt(y,YUpConstant)) {
-        Game::Log("Height world-up constant is not verified Y-up."); return false;
+        Game::Log("Vertical offset world-up constant is not verified Y-up."); return false;
     }
     return true;
 }

@@ -4,7 +4,7 @@
 namespace CameraFeatures {
 enum class Result { Ready, Unavailable, Failed };
 struct Availability {
-    bool fov=false, distance=false, height=false, horizontal=false;
+    bool fov=false, distance=false, vertical=false, horizontal=false;
 };
 bool PrepareCinematics();
 bool AllowOverrides() noexcept;
@@ -21,7 +21,7 @@ inline bool Prepare(Availability& available) {
 }
 void SetFov(float value,uint32_t configured);
 void SetDistance(float value,uint32_t configured);
-void SetHeight(float value,uint32_t configured);
+void SetVertical(float value,uint32_t configured);
 void SetHorizontal(float value,uint32_t configured);
 void SetCinematics(float value,uint32_t configured);
 }

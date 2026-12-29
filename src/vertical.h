@@ -3,7 +3,7 @@
 #include <algorithm>
 #include <cstddef>
 
-namespace CameraHeight {
+namespace CameraVertical {
 inline constexpr std::size_t kOrbitYOffset=4;
 inline constexpr std::size_t kControllerOrbitOffset=0xbf0;
 inline constexpr std::size_t kControllerMatrixOffset=0xec0;

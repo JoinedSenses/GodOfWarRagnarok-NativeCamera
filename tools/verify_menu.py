@@ -141,6 +141,10 @@ def execute(slots,anchor="normal"):
         return
     for i in slots:
         opt=options[item(i)]
+        if i in (2,3):
+            row=next(r for r in camera if r['Item']==item(i))
+            expected_label='Camera Vertical Offset' if i==2 else 'Camera Horizontal Offset'
+            assert row['Text']==expected_label
         # Tooltip/default query is side-effect free. Explicit Reset invokes
         # original native SetDefault then only this slider's Reset callback.
         before=len(reset_events); opt['Default'](); assert len(reset_events)==before

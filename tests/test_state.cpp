@@ -36,7 +36,7 @@ int main() {
     std::array<SettingState,5> camera;
     std::array<int,5> persisted{};
     for (auto& setting:camera) setting.Initialize(SettingState::Missing,false);
-    // FOV, distance, height, horizontal offset, and boolean toggle.
+    // FOV, distance, vertical offset, horizontal offset, and boolean toggle.
     const std::array<int,5> selected{30,9,2,0,1};
     for (std::size_t i=0;i<camera.size();++i) camera[i].Set(selected[i],[](int){});
     for (std::size_t i=0;i<camera.size();++i) {

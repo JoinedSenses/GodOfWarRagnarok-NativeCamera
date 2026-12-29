@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- Renamed the camera's Vertical Offset setting consistently in the menu,
+  code and documentation. The preference key is now `VerticalOffset`.
+- Camera ranges, defaults and behavior are unchanged.
+
 ## 3.0.0 (standalone candidate)
 
 - Standalone camera mod distributed as a single NativeCamera.asi.

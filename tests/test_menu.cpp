@@ -5,7 +5,7 @@
 namespace CameraFeatures {
 void SetFov(float,uint32_t) {}
 void SetDistance(float,uint32_t) {}
-void SetHeight(float,uint32_t) {}
+void SetVertical(float,uint32_t) {}
 void SetHorizontal(float,uint32_t) {}
 void SetCinematics(float,uint32_t) {}
 }

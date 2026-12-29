@@ -1,7 +1,7 @@
 #include "pe_fixture.h"
 #include "feature_signatures.h"
 #include "distance.h"
-#include "height.h"
+#include "vertical.h"
 #include "camera_settings.h"
 #include <limits>
 Image current;
@@ -98,8 +98,8 @@ void OriginalMatrix(void* matrix,void* orbit) {
 }
 void OriginalCollision(void* p) {
     const auto* b=static_cast<unsigned char*>(p);
-    const auto* o=b+CameraHeight::kControllerOrbitOffset;
-    const auto* m=b+CameraHeight::kControllerMatrixOffset;
+    const auto* o=b+CameraVertical::kControllerOrbitOffset;
+    const auto* m=b+CameraVertical::kControllerMatrixOffset;
     collisionX=readFloat(o); collisionY=readFloat(o+4); collisionZ=readFloat(o+8);
     collisionRadius=readFloat(o+0x18);
     collisionMatrixX=readFloat(m+0x30); collisionMatrixY=readFloat(m+0x34); collisionMatrixZ=readFloat(m+0x38);
@@ -197,10 +197,10 @@ void TestRuntime() {
     const auto matrix=reinterpret_cast<void(*)(void*,void*)>(detours[1]);
     const auto collision=reinterpret_cast<void(*)(void*)>(detours[2]);
     CameraFeatures::SetFov(100,1); CameraFeatures::SetDistance(4.5f,1);
-    CameraFeatures::SetHeight(0.5f,1); CameraFeatures::SetHorizontal(-1,1);
+    CameraFeatures::SetVertical(0.5f,1); CameraFeatures::SetHorizontal(-1,1);
     std::vector<unsigned char> controller(0x2000);
-    auto* o=controller.data()+CameraHeight::kControllerOrbitOffset;
-    auto* m=controller.data()+CameraHeight::kControllerMatrixOffset;
+    auto* o=controller.data()+CameraVertical::kControllerOrbitOffset;
+    auto* m=controller.data()+CameraVertical::kControllerMatrixOffset;
     putFloat(o,10); putFloat(o+4,20); putFloat(o+8,30); putFloat(o+0x18,2);
     auto step=[&](int cinematic,bool expectedCustom) {
         std::memcpy(fakeContext.data()+Features::CinematicCounterOffset,&cinematic,sizeof(cinematic));

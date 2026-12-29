@@ -8,7 +8,7 @@ is guarded against repetition; DllMain does no work.
   five fixed preference states, and native SavePrefs hook.
 - camera_settings.h defines the five fixed controls in their display order.
 - Fov.cpp changes the requested FOV only at the two verified controller call sites.
-- Orbit.cpp temporarily changes the orbit radius and vertical/lateral
+- Orbit.cpp temporarily changes the orbit radius and vertical/horizontal
   anchors at verified matrix/collision call sites. Native collision still
   runs, and only the mod's temporary changes are restored; legitimate game
   writes are preserved. Unexpected anchor writes disable that axis.

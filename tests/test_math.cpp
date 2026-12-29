@@ -1,5 +1,5 @@
 #include "distance.h"
-#include "height.h"
+#include "vertical.h"
 #include "horizontal.h"
 #include <cassert>
 #include <limits>
@@ -11,9 +11,9 @@ int main() {
     assert(CameraDistance::Requested(4.5f,units)==4.5f);
     assert(CameraDistance::Requested(4.5f,0)==4.5f);
     assert(CameraDistance::Requested(0,units)==0);
-    assert(CameraHeight::FromSlider(1.5f)==15 && CameraHeight::FromSlider(-9)==-15);
-    assert(CameraHeight::FromSlider(-0.5f)==-5 && CameraHeight::FromSlider(0)==0);
-    assert(CameraHeight::FromSlider(std::numeric_limits<float>::infinity())==0);
+    assert(CameraVertical::FromSlider(1.5f)==15 && CameraVertical::FromSlider(-9)==-15);
+    assert(CameraVertical::FromSlider(-0.5f)==-5 && CameraVertical::FromSlider(0)==0);
+    assert(CameraVertical::FromSlider(std::numeric_limits<float>::infinity())==0);
     float dx{},dz{};
     assert(CameraHorizontal::Delta(1,0,15,dx,dz) && dx==1.5f && dz==0);
     assert(CameraHorizontal::Delta(0,-1,10,dx,dz) && dx==0 && dz==-1);
@@ -23,5 +23,5 @@ int main() {
     assert(!CameraHorizontal::Delta(1,0,0,dx,dz));
     assert(!CameraHorizontal::Delta(1,0,16,dx,dz));
     assert(!CameraHorizontal::Delta(std::numeric_limits<float>::infinity(),0,10,dx,dz));
-    std::cout<<"Camera math: range, absolute distance idempotence, height, lateral offset, and native values passed.\n";
+    std::cout<<"Camera math: range, absolute distance idempotence, vertical offset, horizontal offset, and native values passed.\n";
 }
