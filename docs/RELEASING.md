@@ -18,8 +18,8 @@ git push -u origin standalone-camera
 ```
 
 Open a pull request to main. The PR builds and tests without publishing;
-merging it generates a development pre-release. Do not include local build
-products, game files or personal settings.
+merging it builds and tests the resulting commit without publishing. Do not include local
+build products, game files or personal settings.
 
 ## Automated workflow
 
@@ -30,15 +30,15 @@ packages both the binary and corresponding source.
 
 | Event | Outcome if build/tests pass |
 | --- | --- |
-| Push to main | Pre-release tagged `build-<full commit SHA>` |
-| Push annotated or lightweight tag `v1.0.0` | Stable release |
-| Push tag `v1.1.0-beta.1` | Versioned pre-release |
+| Push to main | Build artifact only |
+| Push new annotated or lightweight version tag `v1.0.0` | Stable release |
+| Push pre-release tag `v1.1.0-beta.1` | No workflow run |
 | PR targeting main | Build artifact only |
 | Manual workflow dispatch | Build artifact only |
 
 Each main push builds its final commit (not each intermediate commit in
-a multi-commit push). Failed builds/tests stop publishing. Commit-based
-pre-releases never become the latest stable release. A rerun leaves an
+a multi-commit push). Failed builds/tests stop publishing. Only a new tag
+matching `vMAJOR.MINOR.PATCH` publishes a release. A rerun leaves an
 existing release unchanged; if a prior attempt left an incomplete release,
 review it manually before removing and rerunning. The automatic GitHub
 token creates the releases, so no PAT or custom secret is required.
@@ -47,14 +47,20 @@ blocks it, ask an administrator to allow the workflow to publish releases.
 
 ## Publish a version
 
-After actually testing a build in-game, tag the chosen commit.
+After actually testing a build in-game, tag the chosen commit with the next
+unused version number. Replace the example version with your intended version.
 
 ```sh
 git switch main
 git pull --ff-only
-git tag -a v3.0.0 -m "NativeCamera v3.0.0"
-git push origin v3.0.0
+git tag -a v1.2.3 -m "NativeCamera v1.2.3"
+git push origin v1.2.3
 ```
+
+You can also push a locally committed change and its new tag together with
+`git push origin main v1.2.3`. Both refs can trigger builds, but only the tag
+build publishes a release. The workflow does not automatically increment
+versions or validate their ordering.
 
 Use new version tags rather than moving published tags. In the GitHub
 Actions tab, open the run to see the build/test/package steps. On success,
@@ -69,8 +75,8 @@ the release appears under Releases with:
 GitHub also generates source snapshots from the tag; use the supplied
 corresponding-source ZIP for the bundled dependency. Downloadable release
 assets remain available independently of the 14-day Actions artifacts.
-If you prefer fewer automatic prereleases, remove the branch trigger
-or condition from the release job. Never place game files in release assets.
+Previously published pre-releases are not removed by the workflow.
+Never place game files in release assets.
 
 Recommended: protect main with PR review and required CI checks when
 collaborating with other maintainers. The workflow builds and checks PRs

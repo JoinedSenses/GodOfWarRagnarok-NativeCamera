@@ -3,7 +3,7 @@ name: Build and release
 on:
   push:
     branches: [main]
-    tags: ['v*']
+    tags: ['v[0-9]+.[0-9]+.[0-9]+']
   pull_request:
     branches: [main]
   workflow_dispatch:
@@ -46,8 +46,8 @@ jobs:
     concurrency:
       group: release-${{ github.ref }}-${{ github.sha }}
       cancel-in-progress: false
-    # PRs and manual runs build/test only; never get release permissions.
-    if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v'))
+    # Only newly pushed stable version tags may publish releases.
+    if: github.event_name == 'push' && github.event.created == true && startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
@@ -69,23 +69,12 @@ jobs:
         run: |
           set -euo pipefail
           assets=(dist/GoWR-NativeCamera-win64.zip dist/GoWR-NativeCamera-source.zip dist/SHA256SUMS.txt)
-          if [[ "$GITHUB_REF" == refs/heads/main ]]; then
-            tag="build-$GITHUB_SHA"
-            title="Development build ${GITHUB_SHA:0:7}"
-            options=(--target "$GITHUB_SHA" --prerelease --latest=false --title "$title")
-            notes="Automated development build for commit $GITHUB_SHA. Build and offline tests passed; in-game compatibility is not guaranteed."
-          else
-            tag="$GITHUB_REF_NAME"
-            if [[ "$tag" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
-              options=(--verify-tag --latest --title "$tag")
-            elif [[ "$tag" =~ ^v[0-9]+\.[0-9]+\.[0-9]+-[0-9A-Za-z.-]+$ ]]; then
-              options=(--verify-tag --prerelease --latest=false --title "$tag")
-            else
-              echo "Unsupported version tag: $tag (use v1.0.0 or v1.0.0-beta.1)" >&2
-              exit 1
-            fi
-            notes="Version $tag, built from commit $GITHUB_SHA. Build and offline tests passed; in-game validation is separate."
+          tag="$GITHUB_REF_NAME"
+          if [[ ! "$tag" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "Unsupported version tag: $tag (use v1.0.0)" >&2
+            exit 1
           fi
+          notes="Version $tag, built from commit $GITHUB_SHA. Build and offline tests passed; in-game validation is separate."
 
           # A rerun must not silently replace a published binary.
           if gh release view "$tag" >/dev/null 2>&1; then
@@ -95,4 +84,4 @@ jobs:
           notes="$notes
 
           Download GoWR-NativeCamera-win64.zip to install the mod. The matching GPL-3.0 corresponding source (including MinHook) is GoWR-NativeCamera-source.zip. SHA256SUMS.txt verifies both archives. Ultimate ASI Loader is a separate prerequisite; see INSTALL.md."
-          gh release create "$tag" "${assets[@]}" "${options[@]}" --notes "$notes"
+          gh release create "$tag" "${assets[@]}" --verify-tag --latest --title "$tag" --notes "$notes"

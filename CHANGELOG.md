@@ -1,5 +1,8 @@
 # Changelog
 
+- GitHub releases now publish only when a new stable version tag is pushed.
+  Main-branch commits still build and test without creating pre-releases.
+
 - Fixed negative-zero slider displays and floating-point precision artifacts
   in saved preferences. Previously saved valid values are retained and
   normalized on the next preferences save.
