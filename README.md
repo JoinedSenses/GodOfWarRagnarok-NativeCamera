@@ -4,6 +4,8 @@ NativeCamera adds adjustable camera settings directly to the game's native **Gra
 
 **Windows x64 only.** Requires [Ultimate ASI Loader](https://github.com/ThirteenAG/Ultimate-ASI-Loader/releases) (Win64, using `version.dll`).
 
+<img width="3840" height="2160" alt="image" src="https://github.com/user-attachments/assets/b78704aa-05ba-4e2a-9682-b3c3d5507bf2" />
+
 ## Features
 
 | Setting | Range | Step |
@@ -15,12 +17,10 @@ NativeCamera adds adjustable camera settings directly to the game's native **Gra
 | Apply Camera Settings in Cutscenes | Off / On | — |
 
 - FOV is a requested field of view, not an offset. Unconfigured/reset FOV uses the game's default value (73 is shown in the menu).
-- Distance is the requested orbit radius; 0 restores the game's native distance. Vertical and horizontal offsets are additive; 0 restores the native position.
+- Distance is the requested orbit radius; 0 restores the game's native distance. Vertical and horizontal offset are additive; 0 restores the native position.
 - Cutscene overrides default to **Off**. The main menu always uses the native camera, even when cutscene overrides are On.
 - Changes apply immediately; all five options save automatically on the game's native preferences-save event. Native reset-to-default actions are supported.
 - Code signatures are resolved once at startup, not continuously during gameplay.
-
-<img width="3244" height="1814" alt="image" src="https://github.com/user-attachments/assets/d87ba5fc-3e6c-4e65-80d5-a0f753de8c08" />
 
 
 ## Installation
