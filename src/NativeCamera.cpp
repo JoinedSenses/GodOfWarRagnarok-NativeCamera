@@ -178,29 +178,29 @@ bool Game::CreateHook(uintptr_t target,void* detour,void** original) {
 }
 namespace {
 std::wstring WideAscii(const std::string& s) { return std::wstring(s.begin(),s.end()); }
-int ReadTick(const Slider& s,const wchar_t* key) {
+int ReadTick(const Slider& s,const wchar_t* key,bool& persisted) {
+    persisted=false;
     wchar_t text[64]{};
     DWORD n=GetPrivateProfileStringW(L"Settings",key,L"",text,64,iniPath.c_str());
     if (!n || n>=63) return SettingState::Missing;
-    if (_wcsicmp(text,L"default")==0) return SettingState::Reset;
+    if (_wcsicmp(text,L"default")==0) { persisted=true; return SettingState::Reset; }
     char narrow[64]{};
     for (std::size_t i=0;i<n;++i) {
         if (text[i]>127) return SettingState::Missing;
         narrow[i]=static_cast<char>(text[i]);
     }
-    float v{};
-    const auto result=std::from_chars(narrow,narrow+n,v,std::chars_format::general);
-    if (result.ec!=std::errc{} || result.ptr!=narrow+n) return SettingState::Missing;
-    const int tick=s.range.SavedTick(v);
-    return tick>=0?tick:SettingState::Missing;
+    const auto saved=s.range.Parse(narrow,narrow+n);
+    // Keep valid old values; mark noncanonical numbers for one rewrite on
+    // the next native preference save (not on every slider movement).
+    persisted=saved.canonical;
+    return saved.tick>=0?saved.tick:SettingState::Missing;
 }
 bool WriteValue(std::size_t i,int tick) {
     const auto key=CameraSettings[i].key;
     if (tick==SettingState::Reset)
         return WritePrivateProfileStringW(L"Settings",key,L"default",iniPath.c_str())!=FALSE;
-    const float value=sliders[i].range.Value(tick);
     char ascii[64]{};
-    const auto result=std::to_chars(ascii,ascii+sizeof(ascii)-1,value,std::chars_format::general);
+    const auto result=sliders[i].range.Format(ascii,ascii+sizeof(ascii),tick);
     if (result.ec!=std::errc{}) return false;
     const auto text=WideAscii(std::string(ascii,result.ptr));
     return WritePrivateProfileStringW(L"Settings",key,text.c_str(),iniPath.c_str())!=FALSE;
@@ -209,9 +209,10 @@ bool InitializeSettings() {
     for (std::size_t i=0;i<sliders.size();++i) {
         auto& s=sliders[i];
         const auto& def=CameraSettings[i];
-        if (!Range::Make(def.ui.min,def.ui.max,def.defaultValue,def.ui.step,s.range)) return false;
-        const int tick=ReadTick(s,def.key);
-        s.state.Initialize(tick,tick>=SettingState::Reset);
+        if (!Range::Make(def.ui.min,def.ui.max,def.defaultValue,def.ui.step,def.ui.decimals,s.range)) return false;
+        bool persisted=false;
+        const int tick=ReadTick(s,def.key,persisted);
+        s.state.Initialize(tick,persisted);
         if (menuEntries[i].enabled) def.changed(s.range.Value(tick),tick>=0?1u:0u);
     }
     return true;
@@ -227,6 +228,12 @@ template<std::size_t I> int Default(lua_State* L) {
     const auto& s=sliders[I];
     if (CameraSettings[I].ui.toggle) At<PushBoolean>(addresses.pushBoolean)(L,s.range.def!=0);
     else At<PushNumber>(addresses.pushNumber)(L,s.range.def);
+    return 1;
+}
+template<std::size_t I> int Normalize(lua_State* L) {
+    const auto& s=sliders[I];
+    const int tick=s.range.Tick(At<CheckNumber>(addresses.checkNumber)(L,1));
+    At<PushNumber>(addresses.pushNumber)(L,s.range.Value(tick<0?s.state.Get():tick));
     return 1;
 }
 template<std::size_t I> int Set(lua_State* L) {
@@ -274,6 +281,10 @@ template<std::size_t... I> constexpr auto Defaults(std::index_sequence<I...>) {
 constexpr auto getters=Getters(std::make_index_sequence<NativeMenu::SettingCount>{});
 constexpr auto setters=Setters(std::make_index_sequence<NativeMenu::SettingCount>{});
 constexpr auto defaults=Defaults(std::make_index_sequence<NativeMenu::SettingCount>{});
+template<std::size_t... I> constexpr auto Normalizers(std::index_sequence<I...>) {
+    return std::array<LuaCFunction,sizeof...(I)>{&Normalize<I>...};
+}
+constexpr auto normalizers=Normalizers(std::make_index_sequence<NativeMenu::SettingCount>{});
 void Register(lua_State* L,const std::string& name,LuaCFunction fn) {
     At<PushCClosure>(addresses.pushCClosure)(L,fn,0);
     At<SetGlobal>(addresses.setGlobal)(L,name.c_str());
@@ -286,7 +297,7 @@ int LoadHook(lua_State* L,LuaReader reader,void* data,const char* name,const cha
         return originalLoad(L,reader,data,name,mode);
     NativeMenu::Bytes patched;
     // Prebuild callback names before passing modified bytecode to the game.
-    std::array<std::array<std::string,5>,NativeMenu::SettingCount> globals;
+    std::array<std::array<std::string,6>,NativeMenu::SettingCount> globals;
     try {
         if (!NativeMenu::Build(reinterpret_cast<const unsigned char*>(original->bytes),
                                original->length,menuEntries,patched)) {
@@ -295,7 +306,7 @@ int LoadHook(lua_State* L,LuaReader reader,void* data,const char* name,const cha
         }
         for (std::size_t i=0;i<sliders.size();++i)
             if (menuEntries[i].enabled)
-                globals[i]={NativeMenu::Global(i,"Get"),NativeMenu::Global(i,"Set"),NativeMenu::Global(i,"Default"),NativeMenu::Global(i,"Reset"),NativeMenu::Global(i,"Missing")};
+                globals[i]={NativeMenu::Global(i,"Get"),NativeMenu::Global(i,"Set"),NativeMenu::Global(i,"Default"),NativeMenu::Global(i,"Reset"),NativeMenu::Global(i,"Missing"),NativeMenu::Global(i,"Normalize")};
     } catch (...) { Log("Menu allocation failed; loading original."); return originalLoad(L,reader,data,name,mode); }
     if (!At<CheckStack>(addresses.checkStack)(L,4)) {
         Log("Menu stack check failed; loading original."); return originalLoad(L,reader,data,name,mode);
@@ -312,6 +323,7 @@ int LoadHook(lua_State* L,LuaReader reader,void* data,const char* name,const cha
         Register(L,globals[i][0],getters[i]); Register(L,globals[i][1],setters[i]);
         Register(L,globals[i][2],defaults[i]);
         Register(L,globals[i][3],resets[i]); Register(L,globals[i][4],missings[i]);
+        if (!CameraSettings[i].ui.toggle) Register(L,globals[i][5],normalizers[i]);
     }
     original->length=0;
     if (!menuPatched.exchange(true)) Log("Native Camera settings menu patched.");

@@ -1,5 +1,9 @@
 # Changelog
 
+- Fixed negative-zero slider displays and floating-point precision artifacts
+  in saved preferences. Previously saved valid values are retained and
+  normalized on the next preferences save.
+
 - Fixed camera distortion in the weapons, armor, skills, and map menu by
   bypassing camera overrides while the game's native pause-menu flag is active.
   Gameplay settings resume automatically when the menu closes.

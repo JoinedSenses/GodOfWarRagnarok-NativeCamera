@@ -39,10 +39,14 @@ untouched. Native SetDefault is wrapped, not replaced: the original runs
 first, then the matching setting is marked reset. Default getters used by
 tooltips do not mutate state. A reset is distinct from selecting 73° manually.
 
-Each setting stores integer step indices. Atomic values are used by the
-camera hot path; slider changes do not perform disk I/O. The native
-UI.SavePrefs hook preserves its original behavior and writes only changed
-settings, including explicit default markers; failed writes are retried.
+Each setting stores integer step indices on an integer decimal grid.
+Numeric slider instances wrap native SetValue so the displayed and
+applied values share that grid, including a positive zero. Atomic values
+are used by the camera hot path; slider changes do not perform disk I/O.
+The native UI.SavePrefs hook preserves its original behavior and writes
+only changed settings or valid noncanonical saved numbers, using the
+slider's fixed decimal precision. Explicit default markers are preserved;
+failed writes are retried.
 The named Lua C callback registration and request helper are verified,
 rather than hooking the older command-table callback.
 

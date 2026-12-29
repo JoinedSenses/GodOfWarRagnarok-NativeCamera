@@ -5,9 +5,9 @@
 #include <vector>
 int main() {
     Range fov{},distance{};
-    assert(Range::Make(60,140,73,1,fov));
-    assert(Range::Make(0,8,0,0.5f,distance));
-    assert(!Range::Make(0,8,0,0,distance));
+    assert(Range::Make(60,140,73,1,0,fov));
+    assert(Range::Make(0,8,0,0.5f,1,distance));
+    assert(!Range::Make(0,8,0,0,1,distance));
     assert(distance.Tick(3.5f)==7 && distance.Value(7)==3.5f);
     assert(distance.Tick(-3)==0 && distance.Tick(20)==16);
     assert(distance.SavedTick(3.3f)==-1 && distance.SavedTick(3.5f)==7);

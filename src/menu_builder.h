@@ -82,6 +82,9 @@ struct Program {
         for (auto verb:{"Get","Set","Default","Reset","Missing"}) {
             Up(68,3,Global(slot,verb)); ABC(TEST,68,0,0); skip.push_back(Branch());
         }
+        if (!e.toggle) {
+            Up(68,3,Global(slot,"Normalize")); ABC(TEST,68,0,0); skip.push_back(Branch());
+        }
         Get(68,0,"_allSettingsInfoEntries"); Get(68,68,"CameraSettings");
         TestType(68,"table",missing);
         K(69,0.0f); // matched position; zero means no match
@@ -125,6 +128,15 @@ struct Program {
         // Lua 5.2 JMP with nonzero A closes captures >= R(A-1).
         // This snapshots 76/77 before reuse by the next slider.
         ABx(JMP,77,131071);
+        if (!e.toggle) {
+            // Canonicalize each numeric value before native SetValue stores
+            // or formats it (including mouse and accelerated pad input).
+            Get(76,72,"SetValue"); Up(77,3,Global(slot,"Normalize"));
+            ABC(TEST,76,0,0); missing.push_back(Branch());
+            ABx(CLOSURE,75,static_cast<unsigned>(MenuLayout::protoCount+1));
+            SetReg(72,"SetValue",75);
+            ABx(JMP,77,131071);
+        }
         ABC(SETTABLE,70,71,72);
         ABC(NEWTABLE,73,0,6);
         Field(73,"Item",item); Field(73,"Text",std::string(e.name)); Field(73,"ToolTip",std::string(e.description));
@@ -177,6 +189,24 @@ inline Bytes ResetPrototype() {
     U32(b,0); U32(b,0); U32(b,0); // debug lines, locals, upvalue names (stripped)
     return b;
 }
+// Numeric slider wrapper: originalSetValue(self, normalize(value),
+// animationTime, suppressSet, force). Preserve native callbacks/animation.
+inline Bytes NormalizePrototype() {
+    Program p;
+    p.ABC(GETUPVAL,5,1); p.ABC(MOVE,6,1); p.ABC(CALL,5,2,2);
+    p.ABC(GETUPVAL,6,0); p.ABC(MOVE,7,0); p.ABC(MOVE,8,5);
+    p.ABC(MOVE,9,2); p.ABC(MOVE,10,3); p.ABC(MOVE,11,4);
+    p.ABC(CALL,6,6,1); p.ABC(RETURN,0,1,0);
+    Bytes b;
+    U32(b,0); U32(b,0); b.push_back(5); b.push_back(0); b.push_back(12);
+    U32(b,static_cast<std::uint32_t>(p.code.size())); auto code=p.Instructions();
+    b.insert(b.end(),code.begin(),code.end());
+    U32(b,0); U32(b,0);
+    U32(b,2); b.insert(b.end(),{1,76,1,77});
+    U32(b,0); U32(b,0);
+    U32(b,0); U32(b,0); U32(b,0);
+    return b;
+}
 inline bool Build(const unsigned char* original,std::size_t len,
                   const Entries& entries,Bytes& out) {
     if (!original || std::none_of(entries.begin(),entries.end(),[](const Entry& e){return e.enabled;}) ||
@@ -186,6 +216,9 @@ inline bool Build(const unsigned char* original,std::size_t len,
     // Repeated insertion after the Camera header reverses insertion order.
     for (std::size_t i=entries.size();i-- > 0;)
         if (entries[i].enabled) p.Slider(i,entries[i]);
+    auto prototypes=ResetPrototype();
+    const auto normalize=NormalizePrototype();
+    prototypes.insert(prototypes.end(),normalize.begin(),normalize.end());
     const auto n=p.code.size();
     Bytes lines; for (std::size_t i=0;i<n;++i) U32(lines,static_cast<std::uint32_t>(MenuLayout::lineValue));
     struct Edit { std::size_t offset,remove; Bytes data; };
@@ -195,8 +228,8 @@ inline bool Build(const unsigned char* original,std::size_t len,
         {MenuLayout::codeInsertOffset,0,p.Instructions()},
         {MenuLayout::constCountOffset,4,Count(MenuLayout::constCount+p.constants.size())},
         {MenuLayout::constInsertOffset,0,p.Constants()},
-        {MenuLayout::protoCountOffset,4,Count(MenuLayout::protoCount+1)},
-        {MenuLayout::protoInsertOffset,0,ResetPrototype()},
+        {MenuLayout::protoCountOffset,4,Count(MenuLayout::protoCount+2)},
+        {MenuLayout::protoInsertOffset,0,std::move(prototypes)},
         {MenuLayout::lineCountOffset,4,Count(MenuLayout::lineCount+n)},
         {MenuLayout::lineInsertOffset,0,std::move(lines)}
     };
