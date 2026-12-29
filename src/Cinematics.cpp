@@ -9,20 +9,21 @@
 #define NOMINMAX
 #include <Windows.h>
 #elif defined(NC_TEST_RETURN_ADDRESS)
-extern uintptr_t CameraTestResolveShellData(uintptr_t,uint32_t,uint32_t);
+extern uintptr_t CameraTestResolveMenuData(uintptr_t,uint32_t,uint32_t);
 #endif
 
 namespace {
 using ContextGetter=const unsigned char* (*)(int);
 ContextGetter context=nullptr;
 const volatile unsigned char* shellFlag=nullptr;
-std::atomic<bool> shellWarned{false};
+const volatile unsigned char* pauseFlag=nullptr;
+std::atomic<bool> menuWarned{false};
 
-// The flag is in the zero-initialized (virtual-only) part of the game's
+// The flags are in the zero-initialized (virtual-only) part of the game's
 // writable PE data section. Use a narrowly scoped startup resolver for the
 // already matched RIP-relative operands, including virtual-only data.
 // The target must be writable, non-executable, committed game image memory.
-uintptr_t ResolveShellData(uintptr_t instruction,uint32_t offset,uint32_t length) noexcept {
+uintptr_t ResolveMenuData(uintptr_t instruction,uint32_t offset,uint32_t length) noexcept {
 #if defined(_WIN32)
     if (length>15 || length<4 || offset>length-4 ||
         instruction>std::numeric_limits<uintptr_t>::max()-length) return 0;
@@ -47,7 +48,7 @@ uintptr_t ResolveShellData(uintptr_t instruction,uint32_t offset,uint32_t length
     const auto protection=region.Protect&0xffu;
     return protection==PAGE_READWRITE || protection==PAGE_WRITECOPY ? target : 0;
 #elif defined(NC_TEST_RETURN_ADDRESS)
-    return CameraTestResolveShellData(instruction,offset,length);
+    return CameraTestResolveMenuData(instruction,offset,length);
 #else
     (void)instruction; (void)offset; (void)length;
     return 0;
@@ -61,12 +62,13 @@ void CameraFeatures::SetCinematics(float value,uint32_t configured) {
     allowCinematics.store(configured && value!=0,std::memory_order_relaxed);
 }
 bool CameraFeatures::PrepareCinematics() {
-    const auto shell=Features::ResolveShell(ResolveShellData);
-    if (!shell) {
-        Game::Log("Front-end state not verified; camera mod disabled.");
+    const auto menus=Features::ResolveMenus(ResolveMenuData);
+    if (!menus.shell || !menus.pause) {
+        Game::Log("Menu states not verified; camera mod disabled.");
         return false;
     }
-    shellFlag=reinterpret_cast<const volatile unsigned char*>(shell);
+    shellFlag=reinterpret_cast<const volatile unsigned char*>(menus.shell);
+    pauseFlag=reinterpret_cast<const volatile unsigned char*>(menus.pause);
     const auto getter=Features::ResolveCinematic();
     if (!getter) {
         Game::Log("Cinematic state could not be verified; camera mod disabled.");
@@ -76,14 +78,14 @@ bool CameraFeatures::PrepareCinematics() {
     return true;
 }
 bool CameraFeatures::AllowOverrides() noexcept {
-    // Check this first: even enabling cinematic overrides cannot allow
-    // modifications in the front-end. Read the live one-byte flag only.
+    // Both menus always use the native camera, even when cinematic
+    // overrides are enabled. Read the two live flags; no extra hooks/scans.
     const unsigned int shell=shellFlag?*shellFlag:255u;
-    const int shellMode=shell<=1?static_cast<int>(shell):-1;
-    if (shellMode<0 && !shellWarned.load(std::memory_order_relaxed) &&
-        !shellWarned.exchange(true,std::memory_order_relaxed))
-        Game::Log("Front-end state unavailable; using native camera.");
-    if (shellMode!=0) return false;
+    const unsigned int pause=pauseFlag?*pauseFlag:255u;
+    if ((shell>1 || pause>1) && !menuWarned.load(std::memory_order_relaxed) &&
+        !menuWarned.exchange(true,std::memory_order_relaxed))
+        Game::Log("Menu state unavailable; using native camera.");
+    if (shell!=0 || pause!=0) return false;
     // The identified getter is used by the game on the camera update path.
     // It reads a thread-local subsystem pointer; unlike the game's own
     // query wrapper, check for null before reading the counter.

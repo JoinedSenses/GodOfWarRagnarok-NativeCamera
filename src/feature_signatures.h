@@ -111,10 +111,10 @@ inline uintptr_t ResolveCinematic() {
     if (!getter || !Game::MatchesAt(getter,CinematicContextGetter)) return 0;
     return getter;
 }
-// Native script variable inShell has a registered boolean getter/setter.
-// The neighboring inPauseMenu accessor and a separate native menu-state
-// check are part of the signature/cross-check, so this cannot accidentally
-// substitute the pause-menu flag for the front-end flag.
+// Native script variables inShell and inPauseMenu each have a registered
+// boolean getter/setter. The UI sets inPauseMenu for the GlobalPauseMenu
+// (weapons, skills, map, etc.) and in-game settings. Resolve and validate
+// both distinct flags against the independent native menu-state check.
 inline constexpr char ShellAccessors[] =
     "84 D2 74 10 0F B6 05 ?? ?? ?? ?? 49 89 00 B8 02 00 00 00 C3 "
     "49 83 38 00 B8 02 00 00 00 0F 95 05 ?? ?? ?? ?? C3 "
@@ -127,10 +127,11 @@ inline constexpr char ShellChecks[] =
     "38 05 ?? ?? ?? ?? 75 4E 38 05 ?? ?? ?? ?? 75 46 38 05 ?? ?? ?? ?? 75 3E "
     "38 05 ?? ?? ?? ?? 75 36 45 84 F6 75 31";
 using ResolveDataReference=uintptr_t (*)(uintptr_t,uint32_t,uint32_t);
-inline uintptr_t ResolveShell(ResolveDataReference data) {
+struct MenuAddresses { uintptr_t shell{}, pause{}; };
+inline MenuAddresses ResolveMenus(ResolveDataReference data) {
     const auto access=Game::FindUnique("Front-end and pause state accessors",ShellAccessors);
     const auto check=Game::FindUnique("Native front-end and pause checks",ShellChecks);
-    if (!access || !check || !data) return 0;
+    if (!access || !check || !data) return {};
     // All six references are inside the validated instruction signatures.
     const auto shellRead=data(access+4,3,7);
     const auto shellWrite=data(access+0x1d,3,7);
@@ -140,8 +141,8 @@ inline uintptr_t ResolveShell(ResolveDataReference data) {
     const auto checkPause=data(check+17,2,6);
     if (!shellRead || !pauseRead || shellRead==pauseRead ||
         shellRead!=shellWrite || shellRead!=checkShell ||
-        pauseRead!=pauseWrite || pauseRead!=checkPause) return 0;
-    return shellRead;
+        pauseRead!=pauseWrite || pauseRead!=checkPause) return {};
+    return {shellRead,pauseRead};
 }
 
 // Builder's first orientation basis is local camera +X. It is stored at

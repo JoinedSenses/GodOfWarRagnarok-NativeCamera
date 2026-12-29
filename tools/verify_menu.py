@@ -14,6 +14,19 @@ assert all(v in init['const'] for v in ('Settings','Off','On','Value','Default',
 assert any(v is False for v in init['const']) and any(v is True for v in init['const'])
 assert 'ForceSetValue' in toggle['protos'][38]['const']
 assert '_Set' in toggle['protos'][22]['const']
+# Confirm that the reference UI uses the native pause flag for the
+# weapons/map menu, rather than relying on the controller button mapping.
+global_menu=Reader(raw[0x50266a3:0x50266a3+140357]).chunk()
+assert {'GlobalPauseMenu','GlobalSettings','shellLoad'}<=set(global_menu['protos'][10]['const'])
+assert {'Weapons','Armor','Map'}<=set(global_menu['protos'][146]['const'])
+for index,enabled in ((128,True),(129,False)):
+    proto=global_menu['protos'][index]
+    assert 'ShouldShowPauseWorld' in proto['const']
+    code=proto['code']
+    setter=code[6]
+    assert OP[setter&63]=='GETTABUP' and proto['const'][(setter>>14)&255]=='SetInPauseMenu'
+    assert OP[code[7]&63]=='LOADBOOL' and bool((code[7]>>23)&511)==enabled
+    assert OP[code[8]&63]=='CALL'
 patched=Path(sys.argv[2]).read_bytes()
 a=Reader(original).chunk()['protos'][5]
 b=Reader(patched).chunk()['protos'][5]

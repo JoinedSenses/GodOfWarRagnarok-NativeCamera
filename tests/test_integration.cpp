@@ -32,9 +32,9 @@ uintptr_t Call(uintptr_t addr) {
 }
 // Model the Windows VirtualQuery validation with a bounded PE view.
 unsigned char fakeShell=0,fakePause=0;
-bool fakeShellResolver=false;
-uintptr_t CameraTestResolveShellData(uintptr_t addr,uint32_t offset,uint32_t length) {
-    if (fakeShellResolver) {
+bool fakeMenuResolver=false;
+uintptr_t CameraTestResolveMenuData(uintptr_t addr,uint32_t offset,uint32_t length) {
+    if (fakeMenuResolver) {
         if ((addr==3004 || addr==3029) && offset==3 && length==7)
             return reinterpret_cast<uintptr_t>(&fakeShell);
         if ((addr==3052 || addr==3088) && offset==3 && length==7)
@@ -131,7 +131,21 @@ void Test(const Mapping& m,std::size_t slide,std::size_t count,std::size_t hookC
         assert(accessor==base+0xe03b50);
         assert(NamedVariable("inShell",accessor));
         assert(NamedVariable("inPauseMenu",accessor+0x30));
-        assert(Features::ResolveShell(CameraTestResolveShellData)==base+0x39bfe22);
+        const auto menus=Features::ResolveMenus(CameraTestResolveMenuData);
+        assert(menus.shell==base+0x39bfe22 && menus.pause==base+0x39bfe27);
+        // The UI's actual SetInPauseMenu registration and native setter
+        // resolve to the same live pause flag, not the inShell flag.
+        const auto registration=base+0xb4e883;
+        assert(Match(registration,"4C 8D 05 ?? ?? ?? ?? 48 8D 15 ?? ?? ?? ?? 48 8D 0D ?? ?? ?? ?? E8 ?? ?? ?? ??"));
+        const auto setter=Relative(registration,3,7);
+        assert(setter==base+0xb47720);
+        const auto name=Relative(registration+7,3,7);
+        std::size_t nameRva{};
+        static constexpr char pauseName[]="SetInPauseMenu";
+        assert(current.AddressToRva(name,nameRva) && current.DataAt(nameRva,sizeof(pauseName)) &&
+            !std::memcmp(current.data+nameRva,pauseName,sizeof(pauseName)));
+        assert(Match(setter,"48 83 EC 28 BA 01 00 00 00 E8 ?? ?? ?? ?? 85 C0 48 C7 05 ?? ?? ?? ?? 00 00 00 00 0F 95 C0 80 3D ?? ?? ?? ?? 00 88 05 ?? ?? ?? ??"));
+        assert(CameraTestResolveMenuData(setter+0x25,2,6)==menus.pause);
         // The previous host intentionally cannot resolve virtual-only BSS.
         assert(!Relative(accessor+4,3,7));
         assert(hooks[0]==base+0x692330 && hooks[1]==base+0x771680 && hooks[2]==base+0x5073a0);
@@ -160,19 +174,19 @@ uintptr_t FakeCall(uintptr_t p) {
 }
 uint32_t FakeMatch(uintptr_t p,const char*) { return p==reinterpret_cast<uintptr_t>(GetContext); }
 uintptr_t Game::FindUnique(const char* name,const char* pattern) {
-    return fakeShellResolver?FakeFind(name,pattern):Find(name,pattern);
+    return fakeMenuResolver?FakeFind(name,pattern):Find(name,pattern);
 }
 uint32_t Game::MatchesAt(uintptr_t address,const char* pattern) {
-    return fakeShellResolver?FakeMatch(address,pattern):Match(address,pattern);
+    return fakeMenuResolver?FakeMatch(address,pattern):Match(address,pattern);
 }
 uintptr_t Game::ResolveCall(uintptr_t address) {
-    return fakeShellResolver?FakeCall(address):Call(address);
+    return fakeMenuResolver?FakeCall(address):Call(address);
 }
 uintptr_t Game::ResolveRelative(uintptr_t address,uint32_t offset,uint32_t length) {
     return Relative(address,offset,length);
 }
 void TestGate() {
-    fakeShellResolver=true; fakeShell=0; fakePause=0;
+    fakeMenuResolver=true; fakeShell=0; fakePause=0;
     assert(CameraFeatures::PrepareCinematics());
     CameraFeatures::SetCinematics(0,0);
     auto state=[](int count){std::memcpy(fakeContext.data()+Features::CinematicCounterOffset,&count,sizeof(count));};
@@ -180,8 +194,12 @@ void TestGate() {
     CameraFeatures::SetCinematics(1,1); assert(!CameraFeatures::AllowOverrides());
     fakeShell=2; assert(!CameraFeatures::AllowOverrides());
     CameraFeatures::SetCinematics(0,0); fakeShell=0; fakePause=1;
-    state(0); assert(CameraFeatures::AllowOverrides()); // only pause menu
-    fakePause=0;
+    state(0); assert(!CameraFeatures::AllowOverrides()); // weapons/map/global pause menu
+    CameraFeatures::SetCinematics(1,1); assert(!CameraFeatures::AllowOverrides());
+    state(1); assert(!CameraFeatures::AllowOverrides());
+    fakePause=2; assert(!CameraFeatures::AllowOverrides()); // invalid state fails closed
+    fakePause=0; state(0); assert(CameraFeatures::AllowOverrides());
+    CameraFeatures::SetCinematics(0,0);
     state(1); assert(!CameraFeatures::AllowOverrides());
     state(2); assert(!CameraFeatures::AllowOverrides());
     CameraFeatures::SetCinematics(1,1); assert(CameraFeatures::AllowOverrides());
@@ -221,7 +239,12 @@ void TestRuntime() {
     fakeShell=1; step(0,false); // first main menu
     CameraFeatures::SetCinematics(1,1); step(0,false); step(1,false); // override opt-in cannot bypass shell guard
     fakeShell=0; CameraFeatures::SetCinematics(0,0); step(0,true);
-    fakePause=1; step(0,true); fakePause=0;
+    fakePause=1; step(0,false); // all four settings bypass the weapons/map menu
+    step(1,false);
+    CameraFeatures::SetCinematics(1,1); step(0,false); step(1,false);
+    fakePause=2; step(0,false); // unknown menu state also fails closed
+    fakePause=0; step(0,true); // all saved settings resume upon closing the menu
+    CameraFeatures::SetCinematics(0,0);
     step(0,true); // no accumulated anchor or radius override
     step(1,false); step(0,true); // native cinematic, then automatic resumption
     CameraFeatures::SetCinematics(1,1); step(1,true);
@@ -233,7 +256,7 @@ void TestRuntime() {
     // A non-controller setter remains untouched even in opt-in mode.
     CameraFeatures::SetCinematics(1,1);
     CameraTestReturnAddress=nullptr; fov(nullptr,55); assert(observedFov==55);
-    std::cout<<"Mock native detour execution: all four overrides, coherent collision pose, no drift, cinematic bypass/resume, opt-in, reset, main-menu bypass and pause-menu independence passed.\n";
+    std::cout<<"Mock native detour execution: all four overrides, coherent collision pose, no drift, cinematic bypass/resume, opt-in, reset, main-menu and pause-menu bypass/resume passed.\n";
 }
 int main(int argc,char** argv) {
     assert(argc==2);
@@ -263,7 +286,11 @@ int main(int argc,char** argv) {
     write(bad.bytes,0x3af18d+2,std::int32_t{0x39bfe27-0x3af193});
     current=parse(bad);
     assert(!Prepare() && hooks.empty() && !entries[4].enabled);
+    // A valid-looking pause check redirected to the shell flag must fail.
     bad=original;
+    write(bad.bytes,0x3af195+2,std::int32_t{0x39bfe22-0x3af19b});
+    current=parse(bad);
+    assert(!Prepare() && hooks.empty() && !entries[4].enabled);
     // Redirect the getter into executable memory (not writable game data).
     write(bad.bytes,0xe03b54+3,std::int32_t{0x501850-0xe03b5b});
     current=parse(bad);

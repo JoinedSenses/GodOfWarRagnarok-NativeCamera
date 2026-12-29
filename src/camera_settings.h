@@ -13,7 +13,7 @@ inline constexpr std::array<CameraSetting,NativeMenu::SettingCount> CameraSettin
     {L"Distance",{"Camera Distance","Requested camera orbit radius in game units. 0 restores game-controlled distance.",0,8,0.5f,1},0,CameraFeatures::SetDistance},
     {L"VerticalOffset",{"Camera Vertical Offset","Move the camera up or down in world space. 0 restores the native offset.",-1.5f,1.5f,0.1f,1},0,CameraFeatures::SetVertical},
     {L"HorizontalOffset",{"Camera Horizontal Offset","Move the camera left or right relative to its orientation. 0 restores the native offset.",-1.5f,1.5f,0.1f,1},0,CameraFeatures::SetHorizontal},
-    {L"ApplyInCutscenes",{"Apply Camera Settings in Cutscenes","Off preserves the game's camera during cinematic mode. The main menu always uses its native camera.",0,1,1,0,true},0,CameraFeatures::SetCinematics}
+    {L"ApplyInCutscenes",{"Apply Camera Settings in Cutscenes","Off preserves the game's camera during cinematic mode. Main and pause menus always use their native cameras.",0,1,1,0,true},0,CameraFeatures::SetCinematics}
 }};
 inline NativeMenu::Entries MakeMenu(const CameraFeatures::Availability& available) {
     NativeMenu::Entries entries{};

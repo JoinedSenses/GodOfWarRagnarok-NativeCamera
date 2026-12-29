@@ -12,9 +12,13 @@ is guarded against repetition; DllMain does no work.
   anchors at verified matrix/collision call sites. Native collision still
   runs, and only the mod's temporary changes are restored; legitimate game
   writes are preserved. Unexpected anchor writes disable that axis.
-- Cinematics.cpp checks the validated, live inShell state (distinct from
-  pause menu), then the game's native cinematic context/counter. The main
-  menu bypass cannot be overridden by the cutscene setting.
+- Cinematics.cpp checks both validated, live inShell and inPauseMenu
+  states before checking the game's native cinematic context/counter.
+  The game's GlobalPauseMenu (weapons, skills, map) and in-game settings
+  set the pause flag through UI.SetInPauseMenu. Both menu bypasses are
+  unconditional, including when the cutscene override is enabled.
+  Both flag addresses are resolved by the existing startup signatures;
+  there are no additional scans or hooks.
 
 There is no plugin directory scanning, DLL loading, public plugin SDK,
 dynamic descriptor registration, arbitrary menu placement or sorting.
@@ -45,5 +49,5 @@ rather than hooking the older command-table callback.
 The reference EXE and WAD are private test inputs, never distributed.
 The offline suite tests relocated signatures, incompatible signatures,
 Lua bytecode recovery, correct row order and reset closures, state saving,
-and mock detours for all camera settings and cinematic/main-menu guards.
+and mock detours for all camera settings and cinematic/main-menu/pause-menu guards.
 It does not execute the real game or validate the Windows ASI in-game.

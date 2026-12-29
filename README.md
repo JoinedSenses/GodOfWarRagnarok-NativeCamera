@@ -18,8 +18,8 @@ NativeCamera adds adjustable camera settings directly to the game's native **Gra
 
 - FOV is a requested field of view, not an offset. Unconfigured/reset FOV uses the game's default value (73 is shown in the menu).
 - Distance is the requested orbit radius; 0 restores the game's native distance. Vertical and horizontal offset are additive; 0 restores the native position.
-- Cutscene overrides default to **Off**. The main menu always uses the native camera, even when cutscene overrides are On.
-- Changes apply immediately; all five options save automatically on the game's native preferences-save event. Native reset-to-default actions are supported.
+- Cutscene overrides default to **Off**. The main menu and in-game pause menu (weapons, armor, skills, map, and settings) always use the native camera, even when cutscene overrides are On.
+- Camera changes take effect as soon as gameplay resumes; all five options save automatically on the game's native preferences-save event. Native reset-to-default actions are supported.
 - Code signatures are resolved once at startup, not continuously during gameplay.
 
 

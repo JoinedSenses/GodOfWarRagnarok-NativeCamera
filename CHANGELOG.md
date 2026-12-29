@@ -1,12 +1,12 @@
 # Changelog
 
-## Unreleased
+- Fixed camera distortion in the weapons, armor, skills, and map menu by
+  bypassing camera overrides while the game's native pause-menu flag is active.
+  Gameplay settings resume automatically when the menu closes.
 
 - Renamed the camera's Vertical Offset setting consistently in the menu,
   code and documentation. The preference key is now `VerticalOffset`.
 - Camera ranges, defaults and behavior are unchanged.
-
-## 3.0.0 (standalone candidate)
 
 - Standalone camera mod distributed as a single NativeCamera.asi.
 - Four camera sliders, cutscene toggle, main-menu guard, native
