@@ -4,6 +4,8 @@ NativeCamera adds adjustable camera settings directly to the game's native **Gra
 
 **Windows x64 only.** Requires [Ultimate ASI Loader](https://github.com/ThirteenAG/Ultimate-ASI-Loader/releases) (Win64, using `version.dll`).
 
+<img width="3840" height="2160" alt="image" src="https://github.com/user-attachments/assets/b78704aa-05ba-4e2a-9682-b3c3d5507bf2" />
+
 ## Features
 
 | Setting | Range | Step |
@@ -19,8 +21,6 @@ NativeCamera adds adjustable camera settings directly to the game's native **Gra
 - Cutscene overrides default to **Off**. The main menu always uses the native camera, even when cutscene overrides are On.
 - Changes apply immediately; all five options save automatically on the game's native preferences-save event. Native reset-to-default actions are supported.
 - Code signatures are resolved once at startup, not continuously during gameplay.
-
-<img width="3840" height="2226" alt="image" src="https://github.com/user-attachments/assets/e82d51ea-c5f9-4575-ace1-b64c396900c6" />
 
 
 ## Installation
