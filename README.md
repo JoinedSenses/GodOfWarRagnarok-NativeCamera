@@ -1,6 +1,6 @@
 # God of War Ragnarök — NativeCamera
 
-NativeCamera adds adjustable camera settings directly to the game's native **Graphics & Camera → Camera** menu. Launch normally through Steam; no trainer, overlay, or separate mod framework is required.
+NativeCamera adds adjustable camera settings directly to the game's native **Graphics & Camera → Camera** menu. Launch normally through Steam.
 
 **Windows x64 only.** Requires [Ultimate ASI Loader](https://github.com/ThirteenAG/Ultimate-ASI-Loader/releases) (Win64, using `version.dll`).
 
@@ -14,11 +14,14 @@ NativeCamera adds adjustable camera settings directly to the game's native **Gra
 | Camera Horizontal Offset | −1.5 to +1.5 game units | 0.1 |
 | Apply Camera Settings in Cutscenes | Off / On | — |
 
-- FOV is a requested field of view, not an offset. Unconfigured/reset FOV uses the game's native value (73 is shown in the menu).
+- FOV is a requested field of view, not an offset. Unconfigured/reset FOV uses the game's default value (73 is shown in the menu).
 - Distance is the requested orbit radius; 0 restores the game's native distance. Height and horizontal offset are additive; 0 restores the native position.
 - Cutscene overrides default to **Off**. The main menu always uses the native camera, even when cutscene overrides are On.
 - Changes apply immediately; all five options save automatically on the game's native preferences-save event. Native reset-to-default actions are supported.
 - Code signatures are resolved once at startup, not continuously during gameplay.
+
+<img width="3244" height="1814" alt="image" src="https://github.com/user-attachments/assets/d87ba5fc-3e6c-4e65-80d5-a0f753de8c08" />
+
 
 ## Installation
 
@@ -65,10 +68,10 @@ Game updates may change code signatures or menu bytecode. Incompatible features 
 
 ## Credits and license
 
-- The original **[Dynamic FOV FIX](https://www.nexusmods.com/godofwarragnarok/mods/18)** by **tHEfIREMAN18287** provided the starting point for identifying the FOV setter. Thanks for the original Cheat Engine research.
+- The original **[Dynamic FOV FIX](https://www.nexusmods.com/godofwarragnarok/mods/18)** by **tHEfIREMAN18287** provided the starting point for identifying the FOV setter.
 - [MinHook](https://github.com/TsudaKageyu/minhook) by Tsuda Kageyu.
 - [Ultimate ASI Loader](https://github.com/ThirteenAG/Ultimate-ASI-Loader) by ThirteenAG.
-- This project was developed with AI assistance (ChatGPT) and in-game testing by the maintainer.
+- Developed with AI assistance using OpenAI's GPT-6.2 (Sol). Project direction, requirements, and in-game testing were provided by the maintainer.
 
 [GPL-3.0-only](LICENSE). See [third-party notices](THIRD_PARTY_NOTICES.md). Each binary release includes a matching corresponding-source archive and SHA-256 checksums.
 
