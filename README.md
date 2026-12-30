@@ -4,7 +4,13 @@ NativeCamera adds adjustable camera settings directly to the game's native **Gra
 
 **Windows x64 only.** Requires [Ultimate ASI Loader](https://github.com/ThirteenAG/Ultimate-ASI-Loader/releases) (Win64, using `version.dll`).
 
-<img width="3840" height="2160" alt="image" src="https://github.com/user-attachments/assets/b78704aa-05ba-4e2a-9682-b3c3d5507bf2" />
+<img width="800" alt="image" src="https://github.com/user-attachments/assets/b78704aa-05ba-4e2a-9682-b3c3d5507bf2" />
+
+## Video Demo
+
+<a href="https://youtu.be/OI8OkWJJn4w">
+  <img src="https://github.com/user-attachments/assets/8dfd713d-aa0b-45e0-9f6c-15138274f43a" alt="NativeCamera Mod Demonstration" width="800">
+</a>
 
 ## Features
 
